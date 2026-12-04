@@ -15,83 +15,28 @@
       - ansible_distribution_version in _supported_ubuntu_versions
     fail_msg: Server must be Ubuntu LTS
 
-- name: Make sure dirmngr is present so gnupg doesn't choke when we try to add Ondrej PHP PPA
-  apt:
-    name: dirmngr
-    state: present
-
 - name: Debug ansible_distribution_release
   debug:
     var: ansible_distribution_release
 
-- name: Add the Ondrej Launchpad PPA on Ubuntu 20.04 and 22.04
-  apt_repository:
-    repo: "ppa:ondrej/php"
-    update_cache: yes
-    codename: "{{ ansible_distribution_release }}"
-  when: ansible_distribution_version not in ['24.04', '26.04']
-
-- name: Apply jenky workaround for ubuntu 24.04. See https://github.com/oerdnj/deb.sury.org/issues/1429
-  when: ansible_distribution_version == '24.04'
+- name: Keep Ubuntu 20.04 on the frozen Ondrej Launchpad PPA, because packages.sury.org has no focal suite
+  when: ansible_distribution_version == '20.04'
   block:
-    - set_fact:
-        _gpgkey: 'B8DC7E53946656EFBCE4C1DD71DAEAAB4AD4CAB6'
-        _gpgkeypath: '/etc/apt/keyrings/ondrej-ubuntu-php-2404.asc'
-    - set_fact:
-        gpgurl: "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x{{ _gpgkey }}"
-    - name: Download the GPG key
-      get_url:
-        url: "{{ gpgurl }}"
-        dest: "{{ _gpgkeypath }}"
-    - name: Create the sources file
-      copy:
-        content: |
-          X-Repolib-Name: Ondrej PHP
-          Types: deb
-          URIs: https://ppa.launchpadcontent.net/ondrej/php/ubuntu
-          Suites: noble
-          Components: main
-          Signed-By: /etc/apt/keyrings/ondrej-ubuntu-php-2404.asc
-        dest: /etc/apt/sources.list.d/ondrej-ubuntu-php-2404.sources
-        force: true
-      register: manual_php_2404_sources_file_result
-    - name: Update apt cache
+    - name: Make sure dirmngr is present so gnupg doesn't choke when we try to add Ondrej PHP PPA
       apt:
-        update_cache: yes
-      when: manual_php_2404_sources_file_result.changed
-
-- name: Configure the Ondrej Sury PHP repository on Ubuntu 26.04
-  when: ansible_distribution_version == '26.04'
-  block:
-    - name: Download the Sury archive keyring package
-      get_url:
-        url: https://packages.sury.org/debsuryorg-archive-keyring.deb
-        dest: /tmp/debsuryorg-archive-keyring.deb
-        mode: '0644'
-
-    - name: Install the Sury archive keyring
-      apt:
-        deb: /tmp/debsuryorg-archive-keyring.deb
+        name: dirmngr
         state: present
 
-    - name: Configure the Sury PHP repository
-      copy:
-        content: |
-          Types: deb
-          URIs: https://packages.sury.org/php/
-          Suites: resolute
-          Components: main
-          Signed-By: /usr/share/keyrings/debsuryorg-archive-keyring.gpg
-        dest: /etc/apt/sources.list.d/sury-php.sources
-        owner: root
-        group: root
-        mode: '0644'
-      register: sury_php_sources_result
+    - name: Add the Ondrej Launchpad PPA
+      apt_repository:
+        repo: "ppa:ondrej/php"
+        update_cache: yes
+        codename: "{{ ansible_distribution_release }}"
 
-    - name: Update apt cache after configuring the Sury repository
-      apt:
-        update_cache: true
-      when: sury_php_sources_result.changed
+- import_tasks: repository.yml
+  when: ansible_distribution_version != '20.04'
+  tags:
+    - php-repository
 
 - name: Debug php_versions
   debug:

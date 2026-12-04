@@ -10,6 +10,33 @@ Install and configure PHP, typically for use with Drupal sites in Acro Media NGI
 * Ubuntu LTS (20.04 or newer)
 
 
+## PHP package repository
+
+| Ubuntu release | Repository the role configures | State of that repository |
+|---|---|---|
+| 22.04, 24.04, 26.04 | `https://packages.sury.org/php/` in `/etc/apt/sources.list.d/sury-php.sources` | Receives PHP updates. |
+| 20.04 | `ppa:ondrej/php` | Frozen. It serves no packages for this release, so the role cannot install PHP on a new host. |
+
+On the releases that use `packages.sury.org`, the role removes the files of `ppa:ondrej/php`. It matches them with this pattern in `/etc/apt/sources.list.d` and `/etc/apt/keyrings`:
+
+```
+*ondrej*php*
+```
+
+The role does not upgrade PHP packages that are already installed. Upgrade them with apt after the repository changes.
+
+A host that limits unattended-upgrades by origin must allow the new origin:
+
+```
+origin=deb.sury.org,archive=${distro_codename}
+```
+
+Run only the repository tasks with this tag:
+
+```
+ansible-playbook playbook.yml --tags php-repository
+```
+
 ## Role Variables
 
 #### `php_default_version`
@@ -86,6 +113,24 @@ None
     - role: acromedia.php
       tags:
         - php
+```
+
+## Testing
+
+The molecule test needs Docker. The clone directory must be named `ansible-role-php`, because `molecule/default/converge.yml` loads the role by that name.
+
+Install the test tools:
+
+```
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+source .venv/bin/activate
+```
+
+Run one cell of the CI matrix. Run one cell at a time, because every run uses the same container name.
+
+```
+ANSIBLE_ROLES_PATH="$(dirname "$PWD")" MOLECULE_DOCKER_IMAGE=geerlingguy/docker-ubuntu2204-ansible:latest MOLECULE_PHP_VERSION=8.2 molecule test
 ```
 
 ## License
