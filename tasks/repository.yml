@@ -1,0 +1,40 @@
+---
+- name: Install the deb.sury.org archive keyring
+  apt:
+    deb: https://packages.sury.org/debsuryorg-archive-keyring.deb
+
+- name: Add the deb.sury.org PHP repository
+  copy:
+    dest: /etc/apt/sources.list.d/sury-php.sources
+    content: |
+      Types: deb
+      URIs: https://packages.sury.org/php/
+      Suites: {{ ansible_distribution_release }}
+      Components: main
+      Signed-By: /usr/share/keyrings/debsuryorg-archive-keyring.gpg
+    owner: root
+    group: root
+    mode: '0644'
+  register: php_sury_repository
+
+- name: Find files of the frozen Ondrej Launchpad PPA
+  find:
+    paths:
+      - /etc/apt/sources.list.d
+      - /etc/apt/keyrings
+    patterns: "*ondrej*php*"
+  register: php_ondrej_ppa_files
+
+- name: Remove the frozen Ondrej Launchpad PPA
+  file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ php_ondrej_ppa_files.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+  register: php_ondrej_ppa_removal
+
+- name: Refresh the apt cache after changing PHP repositories
+  apt:
+    update_cache: true
+  when: php_sury_repository is changed or php_ondrej_ppa_removal is changed

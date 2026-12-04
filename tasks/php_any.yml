@@ -55,8 +55,7 @@
     dest: /etc/php/{{ php_version }}/fpm/php.ini
     regexp: '^(.*)cgi.fix_pathinfo='
     line: cgi.fix_pathinfo=0
-  when: >
-    'php{{ php_version }}-fpm' in __loop_php_modules
+  when: ('php' ~ php_version ~ '-fpm') in __loop_php_modules
   notify:
     - restart php-fpm
 
@@ -65,8 +64,7 @@
     dest: /etc/php/{{ php_version }}/fpm/php.ini
     regexp: '^(.*)memory_limit(.*)=(.*)'
     line: 'memory_limit = {{ php_memory_limit }}'
-  when: >
-    'php{{ php_version }}-fpm' in __loop_php_modules
+  when: ('php' ~ php_version ~ '-fpm') in __loop_php_modules
   notify:
     - restart php-fpm
 
@@ -75,8 +73,7 @@
     dest: /etc/php/{{ php_version }}/fpm/php.ini
     regexp: '^(.*)max_input_vars(.*)=(.*)'
     line: 'max_input_vars = {{ php_max_input_vars }}'
-  when: >
-    'php{{ php_version }}-fpm' in __loop_php_modules
+  when: ('php' ~ php_version ~ '-fpm') in __loop_php_modules
   notify:
     - restart php-fpm
 
@@ -85,5 +82,4 @@
     name: php{{ php_version }}-fpm
     state: started
     enabled: yes
-  when: >
-    'php{{ php_version }}-fpm' in __loop_php_modules
+  when: ('php' ~ php_version ~ '-fpm') in __loop_php_modules
